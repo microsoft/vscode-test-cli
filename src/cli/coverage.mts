@@ -80,7 +80,7 @@ export class Coverage {
       );
     }
 
-    await fs.rm(this.targetDir, { recursive: true, force: true });
+    await fs.rm(this.targetDir, { recursive: true, force: true, maxRetries: 3 });
   }
 
   private getSourcesDirectories() {
