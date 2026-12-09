@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.16 - 2026-12-09
+
+- Retry transient failures when cleaning up the coverage directory ([#128](https://github.com/microsoft/vscode-test-cli/pull/128))
+- Upgrade Mocha to version 12 ([#118](https://github.com/microsoft/vscode-test-cli/pull/118))
+- Package version bumps
+
 ## 0.0.12 - 2025-10-09
 
 - Package version bumps
