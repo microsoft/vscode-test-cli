@@ -25,7 +25,7 @@ extends:
   parameters:
     npmPackages:
       - name: test-cli
-        ghCreateTag: false
+        ghReleaseServiceConnection: Monaco
         buildSteps:
           - script: npm ci
             displayName: Install dependencies
