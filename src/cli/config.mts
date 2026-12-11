@@ -75,6 +75,14 @@ export async function tryLoadConfigFile(path: string): Promise<ResolvedTestConfi
       return await ResolvedTestConfiguration.load(loaded, path);
     }
 
+    // A single test configuration may also carry a `coverage` property
+    if (!Array.isArray(loaded) && typeof loaded === 'object' && 'coverage' in loaded) {
+      const { coverage, ...test } = loaded as TestConfiguration & {
+        coverage?: ICoverageConfiguration;
+      };
+      return await ResolvedTestConfiguration.load({ tests: [test], coverage }, path);
+    }
+
     return await ResolvedTestConfiguration.load({ tests: ensureArray(loaded) }, path);
   } catch (e) {
     throw new CliExpectedError(`Could not read config file ${path}: ${(e as Error).stack || e}`);
