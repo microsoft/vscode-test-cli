@@ -6,10 +6,11 @@ import { Report } from 'c8';
 import { randomUUID } from 'crypto';
 import { existsSync, promises as fs, mkdirSync } from 'fs';
 import { tmpdir } from 'os';
-import { join, resolve } from 'path';
+import { join, posix, resolve, sep } from 'path';
 import { CliArgs } from './args.mjs';
 import { ResolvedTestConfiguration } from './config.mjs';
 import { CliExpectedError } from './error.mjs';
+import { ensureArray } from './util.mjs';
 
 const srcDirCandidates = ['src', 'lib', '.'];
 
@@ -44,8 +45,8 @@ export class Coverage {
     try {
       const report = new Report({
         tempDirectory: this.targetDir,
-        exclude: cfg.exclude,
-        include: cfg.include,
+        exclude: this.resolvePatterns(cfg.exclude),
+        include: this.resolvePatterns(cfg.include),
         reporter: this.args.coverageReporter?.length
           ? this.args.coverageReporter.map(String)
           : defaultReporters,
@@ -81,6 +82,39 @@ export class Coverage {
     }
 
     await fs.rm(this.targetDir, { recursive: true, force: true, maxRetries: 3 });
+  }
+
+  /**
+   * Since we match against absolute paths (see the hack in `write`), relative
+   * patterns never match. The original patterns are kept untouched so that
+   * anything which already worked keeps working, and for plainly relative
+   * patterns an additional pattern resolved against the config directory is
+   * appended. The drive letter is made case-insensitive in the added patterns
+   * since file URIs might have mixed casing.
+   */
+  private resolvePatterns(patterns: string | string[] | undefined) {
+    if (patterns === undefined) {
+      return undefined;
+    }
+
+    const dir = (sep === '\\' ? this.config.dir.replace(/\\/g, '/') : this.config.dir)
+      .replace(/[\\*?[\]{}()!+@]/g, '\\$&')
+      .replace(/^([a-zA-Z]):\//, (_, d: string) => `[${d.toLowerCase()}${d.toUpperCase()}]:/`);
+
+    const resolved: string[] = [];
+    for (const original of ensureArray(patterns)) {
+      resolved.push(original);
+
+      const negated = original.startsWith('!');
+      const pattern = negated ? original.slice(1) : original;
+      if (pattern && !/^(\*\*|\/|\{|[a-zA-Z]:[\\/])/.test(pattern)) {
+        // posix.normalize collapses the leading `//` of a UNC path, so add it back
+        const anchored = (dir.startsWith('//') ? '/' : '') + posix.normalize(`${dir}/${pattern}`);
+        resolved.push(negated ? `!${anchored}` : anchored);
+      }
+    }
+
+    return resolved;
   }
 
   private getSourcesDirectories() {
