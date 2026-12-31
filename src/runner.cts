@@ -43,16 +43,18 @@ export async function run() {
     mocha.addFile(normalizeCasing(file));
   }
 
-  await new Promise<void>((resolve, reject) =>
-    mocha.run((failures) =>
-      failures
-        ? reject(failures > 1 ? `${failures} tests failed.` : `${failures} test failed.`)
-        : resolve(),
-    ),
-  );
-
-  for (const { mochaGlobalTeardown } of required) {
-    await mochaGlobalTeardown?.();
+  try {
+    await new Promise<void>((resolve, reject) =>
+      mocha.run((failures) =>
+        failures
+          ? reject(failures > 1 ? `${failures} tests failed.` : `${failures} test failed.`)
+          : resolve(),
+      ),
+    );
+  } finally {
+    for (const { mochaGlobalTeardown } of required) {
+      await mochaGlobalTeardown?.();
+    }
   }
 }
 
